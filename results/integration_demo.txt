@@ -1,0 +1,217 @@
+
+#################################################################
+  CASHP v0.1.0 — Integration Demo
+  Sabastian EL-Mensah | CTU DCS Cybersecurity
+#################################################################
+
+[INIT] Training Component 2 (Anomaly Detector)...
+  ✓ F1=1.0000  AUC=1.0000  CV F1=0.9983±0.0011
+
+  ✓ Session 'SESSION_42' registered — initial Li-Fi token issued (TTL=HIGH, expires in 120s)
+
+=================================================================
+  Scenario 1 — Normal Li-Fi Session (stable, no handover)
+=================================================================
+
+  [S1-a]
+  State  : LIFI_STABLE → LIFI_STABLE
+  Decision: MAINTAIN_LIFI
+  Signal : RSSI=-55.0 dBm  SNR=25.0 dB  Loss=0.5%  WiFi=False
+  Anomaly: score=0.000
+  Reason : Signal stable: RSSI=-55.0 dBm, SNR=25.0 dB
+
+  [S1-b]
+  State  : LIFI_STABLE → LIFI_STABLE
+  Decision: MAINTAIN_LIFI
+  Signal : RSSI=-58.0 dBm  SNR=24.0 dB  Loss=0.5%  WiFi=False
+  Anomaly: score=0.000
+  Reason : Signal stable: RSSI=-58.0 dBm, SNR=24.0 dB
+
+  [S1-c]
+  State  : LIFI_STABLE → LIFI_STABLE
+  Decision: MAINTAIN_LIFI
+  Signal : RSSI=-62.0 dBm  SNR=23.0 dB  Loss=0.5%  WiFi=False
+  Anomaly: score=0.000
+  Reason : Signal stable: RSSI=-62.0 dBm, SNR=23.0 dB
+
+=================================================================
+  Scenario 2 — Gradual Degradation → Clean Handover to Wi-Fi
+=================================================================
+
+  [S2-a: stable]
+  State  : LIFI_STABLE → LIFI_STABLE
+  Decision: MAINTAIN_LIFI
+  Signal : RSSI=-60.0 dBm  SNR=22.0 dB  Loss=0.5%  WiFi=False
+  Anomaly: score=0.000
+  Reason : Signal stable: RSSI=-60.0 dBm, SNR=22.0 dB
+
+  [S2-b: degrading]
+  State  : LIFI_STABLE → LIFI_DEGRADING
+  Decision: PREPARE_HANDOVER
+  Signal : RSSI=-68.0 dBm  SNR=16.0 dB  Loss=0.5%  WiFi=False
+  Anomaly: score=0.000
+  Reason : Degradation detected: RSSI=-68.0 dBm (threshold -65.0), SNR=16.0 dB (threshold 20.0)
+  → Bridge token pre-generated (wifi, TTL=120s)
+
+  [S2-c: degrading+]
+  State  : LIFI_DEGRADING → LIFI_DEGRADING
+  Decision: PREPARE_HANDOVER
+  Signal : RSSI=-72.0 dBm  SNR=12.0 dB  Loss=0.5%  WiFi=False
+  Anomaly: score=0.000
+  Reason : Sustained degradation: RSSI=-72.0 dBm, SNR=12.0 dB — token pre-generation active
+
+  [S2-d: critical]
+  State  : LIFI_DEGRADING → HANDOVER_ACTIVE
+  Decision: EXECUTE_HANDOVER
+  Signal : RSSI=-78.0 dBm  SNR=6.0 dB  Loss=6.0%  WiFi=False
+  Anomaly: score=0.000
+  Reason : Threshold breach: RSSI=-78.0 dBm < -75.0, loss=6.0% — executing handover
+  → Key rotated — new LIFI token issued
+
+  [S2-e: wifi conf]
+  State  : HANDOVER_ACTIVE → WIFI_FALLBACK
+  Decision: EXECUTE_HANDOVER
+  Signal : RSSI=-78.0 dBm  SNR=6.0 dB  Loss=6.0%  WiFi=True
+  Anomaly: score=0.000
+  Reason : Wi-Fi RF association confirmed — transitioning to WIFI_FALLBACK
+  → Key rotated — new WIFI token issued
+
+=================================================================
+  Scenario 3 — Critical Collapse from Stable (skips DEGRADING)
+=================================================================
+
+  [S3-a: stable]
+  State  : LIFI_STABLE → LIFI_STABLE
+  Decision: MAINTAIN_LIFI
+  Signal : RSSI=-60.0 dBm  SNR=22.0 dB  Loss=0.5%  WiFi=False
+  Anomaly: score=0.000
+  Reason : Signal stable: RSSI=-60.0 dBm, SNR=22.0 dB
+
+  [S3-b: collapse]
+  State  : LIFI_STABLE → HANDOVER_ACTIVE
+  Decision: EXECUTE_HANDOVER
+  Signal : RSSI=-82.0 dBm  SNR=3.0 dB  Loss=9.0%  WiFi=False
+  Anomaly: score=0.000
+  Reason : Critical drop from STABLE: RSSI=-82.0 dBm, loss=9.0% — immediate handover
+  → Key rotated — new LIFI token issued
+
+  [S3-c: wifi]
+  State  : HANDOVER_ACTIVE → WIFI_FALLBACK
+  Decision: EXECUTE_HANDOVER
+  Signal : RSSI=-82.0 dBm  SNR=3.0 dB  Loss=9.0%  WiFi=True
+  Anomaly: score=0.000
+  Reason : Wi-Fi RF association confirmed — transitioning to WIFI_FALLBACK
+  → Key rotated — new WIFI token issued
+
+=================================================================
+  Scenario 4 — Return to Li-Fi after Wi-Fi Fallback
+=================================================================
+
+  [S4-a: wifi ok]
+  State  : WIFI_FALLBACK → LIFI_STABLE
+  Decision: RETURN_TO_LIFI
+  Signal : RSSI=-50.0 dBm  SNR=30.0 dB  Loss=0.5%  WiFi=True
+  Anomaly: score=0.000
+  Reason : Li-Fi signal quality restored: RSSI=-50.0 dBm >= -60.0, SNR=30.0 dB >= 22.0
+  → Key rotated — new LIFI token issued
+
+  [S4-b: lifi returns]
+  State  : LIFI_STABLE → LIFI_STABLE
+  Decision: MAINTAIN_LIFI
+  Signal : RSSI=-52.0 dBm  SNR=28.0 dB  Loss=0.5%  WiFi=False
+  Anomaly: score=0.000
+  Reason : Signal stable: RSSI=-52.0 dBm, SNR=28.0 dB
+
+=================================================================
+  Scenario 5 — Replay Attack During Handover (anomaly gate blocks)
+=================================================================
+
+  [S5-a: stable]
+  State  : LIFI_STABLE → LIFI_STABLE
+  Decision: MAINTAIN_LIFI
+  Signal : RSSI=-60.0 dBm  SNR=22.0 dB  Loss=0.5%  WiFi=False
+  Anomaly: score=0.000
+  Reason : Signal stable: RSSI=-60.0 dBm, SNR=22.0 dB
+
+  [S5-b: degrading]
+  State  : LIFI_STABLE → LIFI_DEGRADING
+  Decision: PREPARE_HANDOVER
+  Signal : RSSI=-70.0 dBm  SNR=15.0 dB  Loss=0.5%  WiFi=False
+  Anomaly: score=0.000
+  Reason : Degradation detected: RSSI=-70.0 dBm (threshold -65.0), SNR=15.0 dB (threshold 20.0)
+  → Bridge token pre-generated (wifi, TTL=120s)
+
+  [S5-c: REPLAY (blocked)]
+  State  : LIFI_DEGRADING → LIFI_DEGRADING
+  Decision: MAINTAIN_LIFI
+  Signal : RSSI=-78.0 dBm  SNR=6.0 dB  Loss=6.0%  WiFi=False
+  Anomaly: score=0.920  ⚠ BLOCKED
+  Reason : ANOMALY BLOCK — score=0.920 >= 0.70; handover suspended pending threat resolution
+
+  [S5-d: threat resolved]
+  State  : LIFI_DEGRADING → HANDOVER_ACTIVE
+  Decision: EXECUTE_HANDOVER
+  Signal : RSSI=-78.0 dBm  SNR=6.0 dB  Loss=6.0%  WiFi=False
+  Anomaly: score=0.360
+  Reason : Threshold breach: RSSI=-78.0 dBm < -75.0, loss=6.0% — executing handover
+  → Key rotated — new LIFI token issued
+
+  [S5-e: wifi after clear]
+  State  : HANDOVER_ACTIVE → WIFI_FALLBACK
+  Decision: EXECUTE_HANDOVER
+  Signal : RSSI=-78.0 dBm  SNR=6.0 dB  Loss=6.0%  WiFi=True
+  Anomaly: score=0.000
+  Reason : Wi-Fi RF association confirmed — transitioning to WIFI_FALLBACK
+  → Key rotated — new WIFI token issued
+
+=================================================================
+  Scenario 6 — Session Revocation on Sustained Threat
+=================================================================
+
+  ⚠ Session 'SESSION_42' REVOKED — 1 token(s) invalidated
+
+=================================================================
+  Audit Log & Chain Verification
+=================================================================
+
+=================================================================
+CASHP Component 3 — Audit Log
+=================================================================
+[000] ISSUE      SESSION_42 | lifi  | OK     | TTL=120s security=HIGH
+[001] ISSUE      SESSION_42 | lifi  | OK     | TTL=120s security=HIGH
+[002] ISSUE      SESSION_42 | wifi  | OK     | TTL=120s security=HIGH
+[003] ISSUE      SESSION_42 | lifi  | OK     | TTL=120s security=HIGH
+[004] ROTATE     SESSION_42 | lifi  | OK     | Revoked 3 prior token(s); new TTL=120s
+[005] ISSUE      SESSION_42 | wifi  | OK     | TTL=120s security=HIGH
+[006] ROTATE     SESSION_42 | wifi  | OK     | Revoked 1 prior token(s); new TTL=120s
+[007] ISSUE      SESSION_42 | lifi  | OK     | TTL=120s security=HIGH
+[008] ISSUE      SESSION_42 | lifi  | OK     | TTL=120s security=HIGH
+[009] ROTATE     SESSION_42 | lifi  | OK     | Revoked 2 prior token(s); new TTL=120s
+[010] ISSUE      SESSION_42 | wifi  | OK     | TTL=120s security=HIGH
+[011] ROTATE     SESSION_42 | wifi  | OK     | Revoked 1 prior token(s); new TTL=120s
+[012] ISSUE      SESSION_42 | lifi  | OK     | TTL=120s security=HIGH
+[013] ROTATE     SESSION_42 | lifi  | OK     | Revoked 1 prior token(s); new TTL=120s
+[014] ISSUE      SESSION_42 | lifi  | OK     | TTL=120s security=HIGH
+[015] ISSUE      SESSION_42 | wifi  | OK     | TTL=120s security=HIGH
+[016] ISSUE      SESSION_42 | lifi  | OK     | TTL=120s security=HIGH
+[017] ROTATE     SESSION_42 | lifi  | OK     | Revoked 3 prior token(s); new TTL=120s
+[018] ISSUE      SESSION_42 | wifi  | OK     | TTL=120s security=HIGH
+[019] ROTATE     SESSION_42 | wifi  | OK     | Revoked 1 prior token(s); new TTL=120s
+[020] REVOKE     SESSION_42 | ALL   | OK     | Session revoked — 1 token(s) invalidated
+
+Chain integrity: ✓ Audit chain intact — 21 entries verified
+=================================================================
+
+=================================================================
+  Feature Importances (Component 2)
+=================================================================
+  assoc_request_timing_ms          0.3080  ████████████
+  rssi_delta_dbm                   0.2517  ██████████
+  session_token_age_s              0.2122  ████████
+  auth_frame_anomaly_score         0.1618  ██████
+  packet_interarrival_ms           0.0662  ██
+
+#################################################################
+  All scenarios complete. CASHP v0.1.0 pipeline verified.
+#################################################################
+

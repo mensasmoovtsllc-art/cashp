@@ -1,0 +1,11 @@
+CAUGHT  CL-015 grace '<=' -> '<'                   -> FAILED (failures=2)
+CAUGHT  CL-016 lock removed (D1/D2)                -> FAILED (failures=2)
+CAUGHT  CL-018 rotation skips revocation           -> FAILED (failures=2)
+CAUGHT  CL-019 verifier ignores prev link          -> FAILED (failures=2)
+CAUGHT  CL-020 no session check                    -> FAILED (failures=1)
+CAUGHT  CL-021 key ignores device_id               -> FAILED (failures=1)
+CAUGHT  CL-022 unknown session raises              -> FAILED (errors=2)
+CAUGHT  S3-X1 presented token not checked (D4)     -> FAILED (failures=1)
+CAUGHT  S3-X2 revoked session may issue (D5)       -> FAILED (failures=1)
+
+9/9 injected defects caught

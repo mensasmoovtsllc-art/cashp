@@ -1,0 +1,135 @@
+test_auc_meets_target (__main__.TestAnomalyDetectorBasic.test_auc_meets_target)
+AD-003: AUC >= 0.999 on training data. ... ok
+test_cv_f1_mean_meets_target (__main__.TestAnomalyDetectorBasic.test_cv_f1_mean_meets_target)
+AD-004: 5-Fold CV F1 mean >= 0.95. ... ok
+test_dataset_shape (__main__.TestAnomalyDetectorBasic.test_dataset_shape)
+AD-001: Dataset has correct shape (3000, 5). ... ok
+test_f1_meets_target (__main__.TestAnomalyDetectorBasic.test_f1_meets_target)
+AD-002: Weighted F1-Score >= 0.99 on training data. ... ok
+test_feature_importances_sum_to_one (__main__.TestAnomalyDetectorBasic.test_feature_importances_sum_to_one)
+AD-007: Feature importances sum to approximately 1.0. ... ok
+test_predict_normal_returns_low_score (__main__.TestAnomalyDetectorBasic.test_predict_normal_returns_low_score)
+AD-005: Normal event vector produces anomaly_score < 0.3. ... ok
+test_predict_replay_returns_high_score (__main__.TestAnomalyDetectorBasic.test_predict_replay_returns_high_score)
+AD-006: Replay attack vector produces anomaly_score > 0.7. ... ok
+test_untrained_predict_raises (__main__.TestAnomalyDetectorBasic.test_untrained_predict_raises)
+AD-008: Calling predict() before train() raises RuntimeError. ... ok
+test_boundary_anomaly_blocks (__main__.TestAnomalyGate.test_boundary_anomaly_blocks)
+TC-DE-040: anomaly_score exactly 0.7 triggers the block. ... ok
+test_high_anomaly_blocks_handover (__main__.TestAnomalyGate.test_high_anomaly_blocks_handover)
+TC-DE-038: anomaly_score >= 0.7 blocks handover decision. ... ok
+test_high_anomaly_state_unchanged (__main__.TestAnomalyGate.test_high_anomaly_state_unchanged)
+TC-DE-039: State remains LIFI_STABLE when anomaly blocks handover. ... ok
+test_audit_chain_integrity (__main__.TestCryptoLayerBasic.test_audit_chain_integrity)
+CL-013: Tamper-evident audit chain verifies as intact. ... ok
+test_audit_log_populated (__main__.TestCryptoLayerBasic.test_audit_log_populated)
+CL-012: Audit log grows with token operations. ... ok
+test_hmac_tampering_detected (__main__.TestCryptoLayerBasic.test_hmac_tampering_detected)
+CL-014: Tampered HMAC signature fails validation. ... ok
+test_issue_token_returns_token (__main__.TestCryptoLayerBasic.test_issue_token_returns_token)
+CL-002: issue_token returns a SessionToken. ... ok
+test_key_rotation_issues_new_token (__main__.TestCryptoLayerBasic.test_key_rotation_issues_new_token)
+CL-008: rotate_key returns a new SessionToken for target network. ... ok
+test_old_token_revoked_after_rotation (__main__.TestCryptoLayerBasic.test_old_token_revoked_after_rotation)
+CL-009: Old token is REVOKED after key rotation. ... ok
+test_register_returns_32_byte_key (__main__.TestCryptoLayerBasic.test_register_returns_32_byte_key)
+CL-001: register_session returns a 32-byte derived key. ... ok
+test_revoke_session_invalidates_tokens (__main__.TestCryptoLayerBasic.test_revoke_session_invalidates_tokens)
+CL-010: revoke_session marks all active tokens REVOKED. ... ok
+test_revoked_token_fails_validation (__main__.TestCryptoLayerBasic.test_revoked_token_fails_validation)
+CL-011: A revoked token fails validation. ... ok
+test_ttl_high_is_120 (__main__.TestCryptoLayerBasic.test_ttl_high_is_120)
+CL-004: HIGH security TTL is 120 seconds. ... ok
+test_ttl_low_is_600 (__main__.TestCryptoLayerBasic.test_ttl_low_is_600)
+CL-005: LOW security TTL is 600 seconds. ... ok
+test_ttl_medium_is_300 (__main__.TestCryptoLayerBasic.test_ttl_medium_is_300)
+CL-003: MEDIUM security TTL is 300 seconds. ... ok
+test_valid_token_validates (__main__.TestCryptoLayerBasic.test_valid_token_validates)
+CL-006: A freshly issued token validates successfully. ... ok
+test_wrong_network_fails_validation (__main__.TestCryptoLayerBasic.test_wrong_network_fails_validation)
+CL-007: Token issued for lifi fails validation on wifi. ... ok
+test_critical_from_degrading_triggers_handover (__main__.TestDegradingState.test_critical_from_degrading_triggers_handover)
+TC-DE-019: Critical signal from DEGRADING → HANDOVER_ACTIVE. ... ok
+test_degrading_decision_is_prepare (__main__.TestDegradingState.test_degrading_decision_is_prepare)
+TC-DE-016: LIFI_DEGRADING produces PREPARE_HANDOVER decision. ... ok
+test_packet_loss_above_threshold (__main__.TestDegradingState.test_packet_loss_above_threshold)
+TC-DE-023: Packet loss at 5.1% triggers HANDOVER_ACTIVE. ... ok
+test_packet_loss_at_threshold (__main__.TestDegradingState.test_packet_loss_at_threshold)
+TC-DE-022: Packet loss exactly 5.0% stays in DEGRADING (> logic). ... ok
+test_recovery_returns_to_stable (__main__.TestDegradingState.test_recovery_returns_to_stable)
+TC-DE-018: Recovery to strong signal restores LIFI_STABLE. ... ok
+test_rssi_at_handover_boundary (__main__.TestDegradingState.test_rssi_at_handover_boundary)
+TC-DE-020: RSSI exactly at -75.0 stays in DEGRADING (boundary). ... ok
+test_rssi_below_handover_boundary (__main__.TestDegradingState.test_rssi_below_handover_boundary)
+TC-DE-021: RSSI at -75.1 triggers HANDOVER_ACTIVE. ... ok
+test_token_pregeneration_flagged_in_degrading (__main__.TestDegradingState.test_token_pregeneration_flagged_in_degrading)
+TC-DE-017: initiate_token_pregeneration=True while in DEGRADING. ... ok
+test_awaits_wifi_without_association (__main__.TestHandoverActiveState.test_awaits_wifi_without_association)
+TC-DE-024: Without Wi-Fi confirmation stays in HANDOVER_ACTIVE. ... ok
+test_decision_is_execute_in_handover (__main__.TestHandoverActiveState.test_decision_is_execute_in_handover)
+TC-DE-027: Decision is EXECUTE_HANDOVER while in HANDOVER_ACTIVE. ... ok
+test_execute_decision_on_fallback_transition (__main__.TestHandoverActiveState.test_execute_decision_on_fallback_transition)
+TC-DE-028: Decision is EXECUTE_HANDOVER when transitioning to WIFI_FALLBACK. ... ok
+test_key_rotation_on_wifi_fallback (__main__.TestHandoverActiveState.test_key_rotation_on_wifi_fallback)
+TC-DE-026: initiate_key_rotation=True on WIFI_FALLBACK transition. ... ok
+test_previous_state_recorded (__main__.TestHandoverActiveState.test_previous_state_recorded)
+TC-DE-029: previous_state recorded correctly in HandoverResult. ... ok
+test_wifi_confirmation_triggers_fallback (__main__.TestHandoverActiveState.test_wifi_confirmation_triggers_fallback)
+TC-DE-025: Wi-Fi association confirmed → WIFI_FALLBACK. ... ok
+test_handover_result_str_not_empty (__main__.TestHistoryAndReset.test_handover_result_str_not_empty)
+TC-DE-043: HandoverResult __str__ produces non-empty output. ... ok
+test_history_grows_with_evaluations (__main__.TestHistoryAndReset.test_history_grows_with_evaluations)
+TC-DE-041: History list grows by one per evaluate() call. ... ok
+test_reset_clears_state (__main__.TestHistoryAndReset.test_reset_clears_state)
+TC-DE-042: reset() returns engine to LIFI_STABLE. ... ok
+test_custom_thresholds_accepted (__main__.TestInitialState.test_custom_thresholds_accepted)
+TC-DE-008: Custom ThresholdConfig is stored correctly. ... ok
+test_history_empty_on_init (__main__.TestInitialState.test_history_empty_on_init)
+TC-DE-007: History is empty before first evaluation. ... ok
+test_initial_state_is_lifi_stable (__main__.TestInitialState.test_initial_state_is_lifi_stable)
+TC-DE-006: Engine initialises to LIFI_STABLE. ... ok
+test_critical_from_stable_skips_to_handover (__main__.TestStableState.test_critical_from_stable_skips_to_handover)
+TC-DE-015: Critical signal from STABLE skips DEGRADING → HANDOVER_ACTIVE. ... ok
+test_rssi_at_exact_boundary_is_stable (__main__.TestStableState.test_rssi_at_exact_boundary_is_stable)
+TC-DE-011: RSSI exactly -65.0 dBm (boundary) is STABLE (>= logic). ... ok
+test_rssi_just_below_stable_triggers_degrading (__main__.TestStableState.test_rssi_just_below_stable_triggers_degrading)
+TC-DE-013: RSSI at -65.1 dBm drops to LIFI_DEGRADING. ... ok
+test_snr_at_exact_boundary_is_stable (__main__.TestStableState.test_snr_at_exact_boundary_is_stable)
+TC-DE-012: SNR exactly 20.0 dB (boundary) is STABLE (>= logic). ... ok
+test_snr_just_below_stable_triggers_degrading (__main__.TestStableState.test_snr_just_below_stable_triggers_degrading)
+TC-DE-014: SNR at 19.9 dB drops to LIFI_DEGRADING. ... ok
+test_stable_signal_maintains_lifi (__main__.TestStableState.test_stable_signal_maintains_lifi)
+TC-DE-009: Strong signal produces MAINTAIN_LIFI. ... ok
+test_stable_state_unchanged (__main__.TestStableState.test_stable_state_unchanged)
+TC-DE-010: State remains LIFI_STABLE on strong signal. ... ok
+test_packet_loss_default (__main__.TestThresholdDefaults.test_packet_loss_default)
+TC-DE-005: Default packet loss threshold is 5.0%. ... ok
+test_rssi_degrading_default (__main__.TestThresholdDefaults.test_rssi_degrading_default)
+TC-DE-003: Default RSSI_DEGRADING boundary is -75.0 dBm. ... ok
+test_rssi_stable_default (__main__.TestThresholdDefaults.test_rssi_stable_default)
+TC-DE-001: Default RSSI_STABLE boundary is -65.0 dBm. ... ok
+test_snr_degrading_default (__main__.TestThresholdDefaults.test_snr_degrading_default)
+TC-DE-004: Default SNR_DEGRADING boundary is 10.0 dB. ... ok
+test_snr_stable_default (__main__.TestThresholdDefaults.test_snr_stable_default)
+TC-DE-002: Default SNR_STABLE boundary is 20.0 dB. ... ok
+test_below_return_threshold_stays_wifi (__main__.TestWifiFallbackState.test_below_return_threshold_stays_wifi)
+TC-DE-036: Signal below return threshold stays in WIFI_FALLBACK. ... ok
+test_hysteresis_blocks_premature_return (__main__.TestWifiFallbackState.test_hysteresis_blocks_premature_return)
+TC-DE-032: Hysteresis guard prevents immediate return to Li-Fi. ... ok
+test_key_rotation_on_return_to_lifi (__main__.TestWifiFallbackState.test_key_rotation_on_return_to_lifi)
+TC-DE-035: initiate_key_rotation=True on RETURN_TO_LIFI. ... ok
+test_maintains_wifi_decision (__main__.TestWifiFallbackState.test_maintains_wifi_decision)
+TC-DE-031: Decision is MAINTAIN_WIFI in WIFI_FALLBACK. ... ok
+test_maintains_wifi_on_poor_lifi (__main__.TestWifiFallbackState.test_maintains_wifi_on_poor_lifi)
+TC-DE-030: Stays in WIFI_FALLBACK when Li-Fi signal poor. ... ok
+test_return_after_hysteresis (__main__.TestWifiFallbackState.test_return_after_hysteresis)
+TC-DE-033: Return to Li-Fi allowed after hysteresis window. ... ok
+test_return_to_lifi_decision (__main__.TestWifiFallbackState.test_return_to_lifi_decision)
+TC-DE-034: Decision is RETURN_TO_LIFI on successful return. ... ok
+test_wifi_entry_timestamp_cleared_after_return (__main__.TestWifiFallbackState.test_wifi_entry_timestamp_cleared_after_return)
+TC-DE-037: _wifi_entry_ts cleared after returning to Li-Fi. ... ok
+
+----------------------------------------------------------------------
+Ran 65 tests in 2.474s
+
+OK

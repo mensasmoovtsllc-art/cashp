@@ -6,7 +6,7 @@ Colorado Technical University
 DCS Cybersecurity & Information Assurance
 Sabastian EL-Mensah | Student ID: 30721436
 
-Version : 0.1.0
+Version : 0.2.0-dev (Sprint 3 hardening, Nov 2026; baseline v0.1.0 July 2026)
 Module  : crypto_layer.py
 
 Description
@@ -50,6 +50,7 @@ import hmac
 import json
 import os
 import secrets
+import threading
 import time
 from dataclasses import dataclass, field
 from enum import Enum, auto
@@ -187,6 +188,15 @@ class CASHPCryptoLayer:
         self._sessions:     dict[str, SessionState] = {}  # session_id → state
         self._audit_log:    list[AuditEntry] = []
         self._last_hash:    str = "GENESIS"
+        # Sprint 3 (CL-016): one re-entrant lock serialises every state change and every
+        # audit append, so concurrent handovers cannot corrupt the token registry or the
+        # hash chain (fixes D1 chain corruption and D2 "dictionary changed size" crash).
+        self._lock = threading.RLock()
+
+    @staticmethod
+    def _canonical(tok: SessionToken) -> str:
+        return (f"{tok.token_id}:{tok.session_id}:{tok.device_id}:{tok.network_type}:"
+                f"{tok.issued_at:.6f}:{tok.expires_at:.6f}:{tok.nonce}")
 
     # ── Key management ────────────────────────────────────────────────────
 
@@ -203,8 +213,9 @@ class CASHPCryptoLayer:
         # Derive session key: HMAC-SHA-256(master_key, session_id || device_id)
         context = f"{session_id}:{device_id}".encode()
         derived = hmac.new(self._master_key, context, hashlib.sha256).digest()
-        self._session_keys[session_id] = derived
-        self._sessions[session_id] = SessionState.LIFI_ACTIVE
+        with self._lock:
+            self._session_keys[session_id] = derived
+            self._sessions[session_id] = SessionState.LIFI_ACTIVE
         return derived
 
     def _get_session_key(self, session_id: str) -> bytes:
@@ -240,6 +251,13 @@ class CASHPCryptoLayer:
         -------
         SessionToken
         """
+        with self._lock:
+            return self._issue_token_locked(session_id, device_id, network_type, security_level)
+
+    def _issue_token_locked(self, session_id, device_id, network_type, security_level) -> SessionToken:
+        # Sprint 3 (S3-X2 / D5): a revoked session stays revoked until it is re-registered.
+        if self._sessions.get(session_id) == SessionState.REVOKED:
+            raise PermissionError(f"Session '{session_id}' is revoked; re-register before issuing tokens.")
         key      = self._get_session_key(session_id)
         nonce    = secrets.token_hex(16)
         issued   = time.time()
@@ -288,7 +306,16 @@ class CASHPCryptoLayer:
         Returns
         -------
         (valid: bool, reason: str)
+
+        Sprint 3 changes: (a) the PRESENTED token's fields and signature are verified against
+        the issued record, not just looked up by token_id (fixes D4 / S3-X1); (b) revocation is
+        checked before the HMAC, so rotated-out tokens are reported as revoked rather than as
+        tampered (fixes D3 / CL-018); (c) the whole check runs under the layer lock (CL-016).
         """
+        with self._lock:
+            return self._validate_token_locked(token, expected_network, expected_session)
+
+    def _validate_token_locked(self, token, expected_network, expected_session):
         # Registry check
         if token.token_id not in self._tokens:
             self._log("VALIDATE", expected_session, token.token_id,
@@ -310,23 +337,30 @@ class CASHPCryptoLayer:
                       f"Network mismatch: got {stored.network_type}, expected {expected_network}")
             return False, f"Network mismatch: token is for {stored.network_type}"
 
-        # HMAC integrity verification
+        # Revocation check (before HMAC: a rotated-out token no longer matches the new key,
+        # and must be reported as revoked, not as tampered)
+        if stored.state == TokenState.REVOKED or \
+                self._sessions.get(expected_session) == SessionState.REVOKED:
+            self._log("VALIDATE", expected_session, token.token_id,
+                      expected_network, "FAIL", "Token revoked")
+            return False, "Token has been revoked"
+
+        # Presented-token integrity: every field must match the issued record and the
+        # presented signature must match it (constant-time comparison)
+        if self._canonical(token) != self._canonical(stored) or \
+                not hmac.compare_digest(token.hmac_signature, stored.hmac_signature):
+            self._log("VALIDATE", expected_session, token.token_id,
+                      expected_network, "FAIL", "Presented token does not match issued token")
+            return False, "HMAC signature invalid — token tampered"
+
+        # HMAC integrity verification against the current session key
         key = self._get_session_key(expected_session)
-        msg = (f"{stored.token_id}:{stored.session_id}:{stored.device_id}:"
-               f"{stored.network_type}:{stored.issued_at:.6f}:"
-               f"{stored.expires_at:.6f}:{stored.nonce}")
-        expected_sig = hmac.new(key, msg.encode(), hashlib.sha256).hexdigest()
+        expected_sig = hmac.new(key, self._canonical(stored).encode(), hashlib.sha256).hexdigest()
 
         if not hmac.compare_digest(stored.hmac_signature, expected_sig):
             self._log("VALIDATE", expected_session, token.token_id,
                       expected_network, "FAIL", "HMAC signature invalid")
             return False, "HMAC signature invalid — token tampered"
-
-        # Revocation check
-        if stored.state == TokenState.REVOKED:
-            self._log("VALIDATE", expected_session, token.token_id,
-                      expected_network, "FAIL", "Token revoked")
-            return False, "Token has been revoked"
 
         # Temporal validity (including grace period)
         now = time.time()
@@ -372,6 +406,12 @@ class CASHPCryptoLayer:
         -------
         (new_token: SessionToken, new_key: bytes)
         """
+        with self._lock:
+            return self._rotate_key_locked(session_id, device_id, old_token, new_network, security_level)
+
+    def _rotate_key_locked(self, session_id, device_id, old_token, new_network, security_level):
+        if self._sessions.get(session_id) == SessionState.REVOKED:
+            raise PermissionError(f"Session '{session_id}' is revoked; re-register before rotating.")
         old_key = self._get_session_key(session_id)
         rotation_nonce = secrets.token_bytes(16)
 
@@ -382,7 +422,7 @@ class CASHPCryptoLayer:
 
         # Revoke all prior tokens for this session
         revoked = []
-        for tid, tok in self._tokens.items():
+        for tid, tok in list(self._tokens.items()):
             if tok.session_id == session_id and tok.state not in (
                 TokenState.REVOKED, TokenState.EXPIRED
             ):
@@ -390,7 +430,7 @@ class CASHPCryptoLayer:
                 revoked.append(tid)
 
         # Issue new token on the target network
-        new_token = self.issue_token(session_id, device_id, new_network, security_level)
+        new_token = self._issue_token_locked(session_id, device_id, new_network, security_level)
 
         self._log(
             "ROTATE", session_id, new_token.token_id, new_network, "OK",
@@ -403,20 +443,25 @@ class CASHPCryptoLayer:
         Revoke all active tokens for a session (e.g., on ABORT/anomaly).
         Returns the number of tokens revoked.
         """
-        count = 0
-        for tok in self._tokens.values():
-            if tok.session_id == session_id and tok.state not in (
-                TokenState.REVOKED, TokenState.EXPIRED
-            ):
-                tok.state = TokenState.REVOKED
-                count += 1
+        with self._lock:
+            if session_id not in self._sessions:
+                # CL-022: graceful no-op for an unknown session, recorded accurately in the audit trail
+                self._log("REVOKE", session_id, "ALL", "ALL", "FAIL",
+                          "Unknown session — nothing to revoke")
+                return 0
+            count = 0
+            for tok in list(self._tokens.values()):
+                if tok.session_id == session_id and tok.state not in (
+                    TokenState.REVOKED, TokenState.EXPIRED
+                ):
+                    tok.state = TokenState.REVOKED
+                    count += 1
 
-        if session_id in self._sessions:
             self._sessions[session_id] = SessionState.REVOKED
 
-        self._log("REVOKE", session_id, "ALL", "ALL", "OK",
-                  f"Session revoked — {count} token(s) invalidated")
-        return count
+            self._log("REVOKE", session_id, "ALL", "ALL", "OK",
+                      f"Session revoked — {count} token(s) invalidated")
+            return count
 
     # ── Audit log ─────────────────────────────────────────────────────────
 
@@ -429,7 +474,11 @@ class CASHPCryptoLayer:
         outcome:    str,
         detail:     str,
     ) -> None:
-        """Append a chained, tamper-evident audit entry."""
+        """Append a chained, tamper-evident audit entry (atomic under the layer lock)."""
+        with self._lock:
+            self._log_locked(event_type, session_id, token_id, network, outcome, detail)
+
+    def _log_locked(self, event_type, session_id, token_id, network, outcome, detail) -> None:
         entry = AuditEntry(
             timestamp=time.time(),
             event_type=event_type,
@@ -446,13 +495,18 @@ class CASHPCryptoLayer:
 
     @property
     def audit_log(self) -> list[AuditEntry]:
-        return list(self._audit_log)
+        with self._lock:
+            return list(self._audit_log)
 
     def verify_audit_chain(self) -> tuple[bool, str]:
         """
         Verify the integrity of the tamper-evident audit chain.
         Returns (intact: bool, message: str).
         """
+        with self._lock:
+            return self._verify_audit_chain_locked()
+
+    def _verify_audit_chain_locked(self) -> tuple[bool, str]:
         if not self._audit_log:
             return True, "Audit log is empty"
 

@@ -1,0 +1,30 @@
+test_cl015a_at_expiry_valid (__main__.TestCL015GracePeriodBoundary.test_cl015a_at_expiry_valid) ... ok
+test_cl015b_exact_grace_boundary_is_grace (__main__.TestCL015GracePeriodBoundary.test_cl015b_exact_grace_boundary_is_grace) ... ok
+test_cl015c_just_past_grace_fails (__main__.TestCL015GracePeriodBoundary.test_cl015c_just_past_grace_fails) ... ok
+test_cl015d_all_tiers (__main__.TestCL015GracePeriodBoundary.test_cl015d_all_tiers) ... ok
+test_cl016a_two_simultaneous_tokens (__main__.TestCL016ConcurrentIssuance.test_cl016a_two_simultaneous_tokens) ... ok
+test_cl016b_stress_1000_tokens_chain_intact (__main__.TestCL016ConcurrentIssuance.test_cl016b_stress_1000_tokens_chain_intact) ... ok
+test_cl016c_issue_while_rotating (__main__.TestCL016ConcurrentIssuance.test_cl016c_issue_while_rotating) ... ok
+test_cl017a_1000_tokens (__main__.TestCL017TokenExpiryUnderLoad.test_cl017a_1000_tokens) ... ok
+test_cl017b_real_clock_single_token (__main__.TestCL017TokenExpiryUnderLoad.test_cl017b_real_clock_single_token) ... ok
+test_cl018a_grace_token_revoked (__main__.TestCL018RotationUnderActiveGrace.test_cl018a_grace_token_revoked) ... ok
+test_cl018b_bridge_tokens_reported_revoked (__main__.TestCL018RotationUnderActiveGrace.test_cl018b_bridge_tokens_reported_revoked) ... ok
+test_cl019a_corrupt_entry_hash (__main__.TestCL019AuditChainTamperDetection.test_cl019a_corrupt_entry_hash) ... ok
+test_cl019b_edit_without_rehash (__main__.TestCL019AuditChainTamperDetection.test_cl019b_edit_without_rehash) ... ok
+test_cl019c_edit_and_rehash (__main__.TestCL019AuditChainTamperDetection.test_cl019c_edit_and_rehash) ... ok
+test_cl019d_deleted_entry (__main__.TestCL019AuditChainTamperDetection.test_cl019d_deleted_entry) ... ok
+test_cl020a_token_rejected_in_other_session (__main__.TestCL020MultiSessionIsolation.test_cl020a_token_rejected_in_other_session) ... ok
+test_cl020b_rotation_and_revocation_scoped (__main__.TestCL020MultiSessionIsolation.test_cl020b_rotation_and_revocation_scoped) ... ok
+test_cl021a_different_devices_different_keys (__main__.TestCL021KeyDerivationUniqueness.test_cl021a_different_devices_different_keys) ... ok
+test_cl021b_distinct_sessions_distinct_keys (__main__.TestCL021KeyDerivationUniqueness.test_cl021b_distinct_sessions_distinct_keys) ... ok
+test_cl022a_returns_zero_no_exception (__main__.TestCL022RevokeNonExistentSession.test_cl022a_returns_zero_no_exception) ... ok
+test_cl022b_chain_intact_and_others_unaffected (__main__.TestCL022RevokeNonExistentSession.test_cl022b_chain_intact_and_others_unaffected) ... ok
+test_s3x1_presented_token_signature_is_verified (__main__.TestS3AdditionalIntegrityProbes.test_s3x1_presented_token_signature_is_verified)
+S3-X1: a presented token whose fields/signature were forged must be rejected, even if ... ok
+test_s3x2_revoked_session_cannot_issue (__main__.TestS3AdditionalIntegrityProbes.test_s3x2_revoked_session_cannot_issue)
+S3-X2: after revoke_session(), no new token may be issued until the session is ... ok
+
+----------------------------------------------------------------------
+Ran 23 tests in 1.465s
+
+OK
