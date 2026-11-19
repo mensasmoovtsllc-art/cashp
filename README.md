@@ -18,6 +18,7 @@ cashp/
   test_explainability.py  Held-out evaluation + SHAP attribution: AD-009–AD-013 (5 tests)
   run_cashp.py          End-to-end integration demo, 6 scenarios
 archive/crypto_layer_v0.1.0.py   Unmodified pre-Sprint-3 crypto layer
+SIMULATOR_SPEC.md                Hybrid Li-Fi/Wi-Fi simulator spec + Sprint 4–8 plan (v0.3.0)
 requirements.txt                 Pinned environment (numpy 2.2.6, scikit-learn 1.7.2, shap 0.49.1; Python 3.10–3.12)
 .github/workflows/tests.yml      CI: runs all 93 tests, the demo and the mutation check on every push
 tools/mutation_check.py          Confirms the Sprint 3 tests catch each defect if it is re-introduced
