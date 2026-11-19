@@ -1,0 +1,5 @@
+# CASHP development environment — pinned for reproducibility (Python 3.10–3.12)
+# Verified Nov 2026 on Python 3.10 (researcher's machine) and 3.12 (CI).
+numpy==2.2.6
+scikit-learn==1.7.2
+shap==0.49.1

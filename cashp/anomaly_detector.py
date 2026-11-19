@@ -366,3 +366,74 @@ class CASHPAnomalyDetector:
         if not self._trained:
             raise RuntimeError("Detector has not been trained.")
         return dict(zip(FEATURE_NAMES, self._clf.feature_importances_))
+
+    # ── Held-out evaluation (methodology fix, Nov 2026) ───────────────────
+
+    def evaluate(self, X_test: np.ndarray, y_test: np.ndarray) -> dict:
+        """
+        Score the trained model on data it was NOT trained on.
+
+        train() reports metrics on the training set (optimistic by design) plus
+        k-fold CV. Formal evaluation must instead report held-out performance,
+        ideally on telemetry from an independent generator or the simulator.
+
+        Returns dict: f1_weighted, auc_ovr, accuracy, detection_rate (attacks
+        flagged as non-NORMAL), false_alarm_rate (NORMAL flagged as attack), n.
+        """
+        if not self._trained:
+            raise RuntimeError("Detector has not been trained. Call train() first.")
+        y_pred = self._clf.predict(X_test)
+        proba = self._clf.predict_proba(X_test)
+        classes = list(self._clf.classes_)
+        y_bin = label_binarize(y_test, classes=classes)
+        present = [i for i in range(len(classes)) if y_bin[:, i].any() and not y_bin[:, i].all()]
+        auc = (roc_auc_score(y_bin[:, present], proba[:, present], average="macro")
+               if len(present) >= 2 else float("nan"))
+        attack = y_test != 0
+        flagged = y_pred != 0
+        return {
+            "f1_weighted": float(f1_score(y_test, y_pred, average="weighted")),
+            "auc_ovr": float(auc),
+            "accuracy": float(accuracy_score(y_test, y_pred)),
+            "detection_rate": float(flagged[attack].mean()) if attack.any() else float("nan"),
+            "false_alarm_rate": float(flagged[~attack].mean()) if (~attack).any() else float("nan"),
+            "n": int(len(y_test)),
+        }
+
+    # ── SHAP explainability (implements the Chapter 3 auditability claim) ─
+
+    def explain(self, x: np.ndarray) -> dict:
+        """
+        SHAP (TreeExplainer) attribution for ONE event's anomaly score.
+
+        The anomaly score is 1 - P(NORMAL), so each feature's contribution to it
+        is the negative of its SHAP value for the NORMAL class. Additivity holds:
+            base_value + sum(contributions) == anomaly_score   (within ~1e-6)
+
+        Returns {"anomaly_score", "base_value", "contributions": {feature: value},
+                 "top_feature"} — suitable for an audit-log entry explaining why a
+        handover was blocked (RMF / NIST SP 800-53 auditability).
+        Requires the `shap` package (see requirements.txt).
+        """
+        if not self._trained:
+            raise RuntimeError("Detector has not been trained. Call train() first.")
+        import shap  # imported lazily so the core prototype runs without it
+        if getattr(self, "_explainer", None) is None:
+            self._explainer = shap.TreeExplainer(self._clf)
+        x2d = np.asarray(x, dtype=float).reshape(1, -1)
+        sv = self._explainer.shap_values(x2d)
+        normal_idx = list(self._clf.classes_).index(0)
+        if isinstance(sv, list):                 # older shap: list[class] of (n, f)
+            phi_normal = np.asarray(sv[normal_idx])[0]
+        else:                                    # newer shap: (n, f, classes)
+            phi_normal = np.asarray(sv)[0, :, normal_idx]
+        ev = np.atleast_1d(self._explainer.expected_value)
+        base_normal = float(ev[normal_idx])
+        contributions = {f: float(-v) for f, v in zip(FEATURE_NAMES, phi_normal)}
+        score = float(1.0 - self._clf.predict_proba(x2d)[0][normal_idx])
+        return {
+            "anomaly_score": score,
+            "base_value": 1.0 - base_normal,
+            "contributions": contributions,
+            "top_feature": max(contributions, key=lambda k: abs(contributions[k])),
+        }

@@ -1,0 +1,36 @@
+name: CASHP tests
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+      - name: Install pinned dependencies
+        run: pip install -r requirements.txt
+      - name: Baseline suite (65 tests)
+        working-directory: cashp
+        run: python test_cashp.py
+      - name: Sprint 3 suite (23 tests)
+        working-directory: cashp
+        run: python test_sprint3.py
+      - name: Held-out evaluation + SHAP (5 tests)
+        working-directory: cashp
+        run: python test_explainability.py
+      - name: Integration demo (6 scenarios)
+        working-directory: cashp
+        run: python run_cashp.py
+      - name: Mutation check (Sprint 3 tests catch re-introduced defects)
+        run: python tools/mutation_check.py
