@@ -1,6 +1,8 @@
 # CASHP Hybrid Network Simulator: Specification and v0.3.0 Sprint Plan
 
-**Status:** Draft, November 2026. Target release: CASHP v0.3.0.
+**Status:** Draft, revised November 20, 2026. Target release: CASHP v0.3.0.
+**Setting:** indoor healthcare facility (hospital ward or clinical area).
+**Evaluation design (Chapter 3):** E1 formal verification (Tamarin), E2 this simulator, E3 scaled-down emulation testbed for B1/B2 baseline timing. There is no expert panel, so the whole study is non-human-subjects.
 **Purpose:** This simulator is the measurement instrument for the formal Chapter 3 evaluation (Runs 1–6c). It generates the telemetry, handover events and attack events that CASHP consumes, and it runs CASHP alongside three baselines on identical seeds.
 
 > **Environment separation.** All simulator development and its verification happen in the local development environment, before IRB approval. The formal Runs 1–6c are executed only after IRB clearance and committee approval (RES865, June 2027), within the IBM SkillsBuild AI Experiential Learning Lab engagement, with this simulator as the instrument. Results from development runs are never reported as Chapter 4 findings.
@@ -68,7 +70,7 @@ CASHP thresholds are expressed as RSSI (dBm), so the optical SNR is mapped to th
 | B1 | Full 802.1X/EAP | Full re-authentication. Delay is drawn from a sourced distribution. |
 | B2 | Fast transition | 802.11 FT-style cached-key handshake. Delay is drawn from a sourced distribution. |
 
-The B1 and B2 delay parameters must each cite a published measurement. Record the source in `params/baselines.yaml`.
+The B1 and B2 delay distributions are estimated from the E3 emulation testbed: `mac80211_hwsim` virtual radios with `hostapd` and `wpa_supplicant`, and at least 100 timed handshakes per method. Published measurements are used only to cross-check, or as the fallback if E3 is not ready (record any fallback as a limitation). Store the distributions and their provenance in `params/baselines.yaml`.
 
 ### 2.6 Attack injection
 
@@ -106,9 +108,10 @@ Each event writes a ground-truth label to the log. The IRR counts an attack as b
 
 | Sprint | Window (2026–27) | Deliverables | Exit criteria |
 |---|---|---|---|
-| **4: Prototype fixes** | Nov 23 – Dec 6 | Decide F-1 (grace only during handover, which is recommended) and fix F-2 (one bridge token per degradation episode). Set detector inference `n_jobs=1` (about 3 ms vs about 30 ms per event). Make the F-3 audit-tail anchor optional. | All tests are green in CI. New tests cover F-1 and F-2. Mutation check passes. |
+| **4: Prototype fixes + E1 start** | Nov 23 – Dec 6 | Implement F-1 (grace only during handover) and fix F-2 (one bridge token per degradation episode). Set detector inference `n_jobs=1` (about 3 ms vs about 30 ms per event). Make the F-3 audit-tail anchor optional. Relabel the TTL tiers in the comments for healthcare (HIGH = ePHI clinical systems, MEDIUM = clinical staff, LOW = admin/guest). Install Tamarin and model the token issue/present/verify path. | All tests are green in CI. New tests cover F-1 and F-2. The executability lemma for the Tamarin model is proved. |
+| **4b: E1 formal verification** | Dec 7 – Jan 10 (parallel with 5) | Add revocation, rotation and grace to the model. Prove the lemmas: injective agreement, session binding, no acceptance after revocation, no acceptance under a retired key, and key secrecy. | All lemmas are proved, or every counterexample has a design fix that is re-verified. The model is in `formal/`. |
 | **5: Simulator core** | Dec 7 – Jan 10 | `sim/channel.py`, `sim/mobility.py`, `sim/wifi.py`, `sim/blockage.py`, `params/default.yaml`, and SV-01 to SV-04 | SV-01 to SV-04 pass. Every parameter in `params/*.yaml` has a cited source. |
-| **6: Integration and baselines** | Jan 11 – Feb 7 | `sim/runner.py`, CASHP adapter, B0/B1/B2 models, attack injector, JSONL logging, manifest | SV-05 to SV-07 pass. A dry run (5 seeds, Runs 1–5) completes. |
+| **6: Integration, baselines and E3** | Jan 11 – Feb 7 | `sim/runner.py`, CASHP adapter, attack injector, JSONL logging and manifest. E3 testbed: Ubuntu VM with `mac80211_hwsim`, `hostapd` (802.1X/EAP with a local RADIUS server, plus FT), and `wpa_supplicant`, with at least 100 timed B1 and B2 handshakes each. Fit the B0/B1/B2 models. | SV-05 to SV-07 pass. Baseline distributions come from E3. A dry run (5 seeds, Runs 1–5) completes. |
 | **7: Analysis pipeline** | Feb 8 – Mar 7 | `analysis/compute_metrics.py` and `analysis/stats.py`. Retrain the detector on simulator training seeds. | Metrics are reproducible from logs. Statistics are unit-tested on synthetic inputs. |
 | **8: Freeze v1.0 candidate** | Mar 8 – Apr 4 | Calibrate thresholds against TGbr, write the Run 6c checklist, tag v1.0-rc, and lock the evaluation protocol | The committee-ready protocol matches Chapter 3. |
 | Formal evaluation | After IRB (June 2027) | Runs 1–6c, at least 30 seeds each, within the SkillsBuild Lab engagement | Results feed Chapter 4. |
