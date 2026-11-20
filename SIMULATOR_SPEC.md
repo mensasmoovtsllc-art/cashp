@@ -60,6 +60,7 @@ CASHP thresholds are expressed as RSSI (dBm), so the optical SNR is mapped to th
 
 - Random waypoint: speed U[0.5, 1.5] m/s, pause U[0, 5] s, time step Δt = 50 ms.
 - Each seed fixes the trace.
+- The minimum speed is above zero and the first 300 s of every trace are discarded as warm-up. Random waypoint does not start in steady state: with a zero minimum speed, average speed decays over a run (Yoon, Liu & Noble, 2003, INFOCOM, doi:10.1109/INFCOM.2003.1208967). Cite this in Chapter 3 once it is in the library (Unit 9).
 
 ### 2.5 Handover methods (paired on every seed)
 
